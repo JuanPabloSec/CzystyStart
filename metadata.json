@@ -1,0 +1,6 @@
+{
+  "name": "Remix: Czysty Start",
+  "description": "Twoja bezpieczna przestrzeń w drodze do wolności od nałogów. Śledź postępy, dbaj o nastroje i znajdź wsparcie.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

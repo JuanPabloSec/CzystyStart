@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with sobriety data.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "sobrietyStartDate": { "type": "string", "format": "date-time" },
+        "totalMinutesRelaxed": { "type": "number" }
+      },
+      "required": ["uid", "displayName", "sobrietyStartDate", "totalMinutesRelaxed"]
+    },
+    "MoodEntry": {
+      "title": "MoodEntry",
+      "description": "Daily mood reflection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mood": { "type": "string", "enum": ["very_bad", "bad", "neutral", "good", "very_good"] },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "mood", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "A post in the community feed.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "content": { "type": "string" },
+        "likes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "content", "likes", "createdAt"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "A weekly goal set by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "targetValue": { "type": "number" },
+        "currentValue": { "type": "number" },
+        "unit": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "targetValue", "currentValue", "unit", "createdAt"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "A daily reminder for the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "task": { "type": "string" },
+        "time": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "task", "time", "enabled", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Stores user profiles."
+    },
+    "/moods/{moodId}": {
+      "schema": "MoodEntry",
+      "description": "Collection of daily mood entries."
+    },
+    "/posts/{postId}": {
+      "schema": "CommunityPost",
+      "description": "Public posts for the community feed."
+    },
+    "/goals/{goalId}": {
+      "schema": "Goal",
+      "description": "User specific weekly goals."
+    },
+    "/reminders/{reminderId}": {
+      "schema": "Reminder",
+      "description": "User specific daily reminders."
+    }
+  }
+}

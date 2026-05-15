@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 0.1 Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 1. User Profile Rules
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if false; // No blanket listing
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) && isValidUser(incoming()) && (
+        // Action: Update Progress
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'sobrietyStartDate', 'totalMinutesRelaxed'])
+      );
+
+      function isValidUser(data) {
+        return data.keys().hasAll(['uid', 'displayName', 'sobrietyStartDate', 'totalMinutesRelaxed'])
+          && data.keys().size() == 4
+          && data.uid == userId
+          && data.displayName is string && data.displayName.size() <= 50
+          && data.sobrietyStartDate is string // ISO string
+          && data.totalMinutesRelaxed is number && data.totalMinutesRelaxed >= 0;
+      }
+    }
+
+    // 2. Mood Entries
+    match /moods/{moodId} {
+      allow get: if isSignedIn() && isValidId(moodId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(moodId) && isValidMood(incoming()) && incoming().userId == request.auth.uid;
+      allow delete: if isSignedIn() && isValidId(moodId) && existing().userId == request.auth.uid;
+
+      function isValidMood(data) {
+        return data.keys().hasAll(['userId', 'mood', 'note', 'createdAt'])
+          && data.keys().size() == 4
+          && data.userId == request.auth.uid
+          && data.mood in ['very_bad', 'bad', 'neutral', 'good', 'very_good']
+          && data.note is string && data.note.size() <= 1000
+          && data.createdAt == request.time;
+      }
+    }
+
+    // 3. Community Posts
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(postId) && isValidPost(incoming()) && incoming().userId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(postId) && (
+        // Action: Like Post
+        (incoming().diff(existing()).affectedKeys().hasOnly(['likes']) && incoming().likes == existing().likes + 1)
+        ||
+        // Action: Edit Content (Owner only)
+        (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['content']) && isValidPost(incoming()))
+      );
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+
+      function isValidPost(data) {
+        return data.keys().hasAll(['userId', 'authorName', 'content', 'likes', 'createdAt'])
+          && data.keys().size() == 5
+          && data.userId is string
+          && data.authorName is string && data.authorName.size() <= 50
+          && data.content is string && data.content.size() <= 2000
+          && data.likes is number && data.likes >= 0
+          && data.createdAt == (resource == null ? request.time : existing().createdAt);
+      }
+    }
+  }
+}
